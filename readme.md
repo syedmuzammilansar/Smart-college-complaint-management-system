@@ -117,7 +117,7 @@ smart-cms/
 ├── runtime.txt             # Python version for Render
 ├── .python-version         # Python version for local environments
 ├── Procfile                # Gunicorn start command for Render
-├── env_template.txt        # Template for creating your .env file
+├── .env.example             # Safe template for creating a local .env
 │
 ├── templates/              # Jinja2 HTML templates
 │   ├── homepage.html
@@ -145,100 +145,69 @@ smart-cms/
 
 ## Getting Started (Local)
 
-### Prerequisites
+You need **Python 3.12** and an **empty PostgreSQL database you control**. Install [PostgreSQL](https://www.postgresql.org/download/) locally and create a database named `qqgpt`, or use your own hosted PostgreSQL database. The Gemini key is optional.
 
-Make sure you have the following installed on your machine:
-- Python 3.12 or higher
-- Git
-- A PostgreSQL database (Supabase free tier is recommended)
-- A Google Gemini API key (free at [aistudio.google.com](https://aistudio.google.com))
+### 1. Download and install
 
-### Step 1 — Clone the repository
+On GitHub, choose **Code → Download ZIP**, extract it, then open a terminal in the extracted folder. Or clone with Git:
 
 ```bash
-git clone https://github.com/Syedmuzzamilansar/Smart-college-complaint-management-system.git
+git clone https://github.com/syedmuzammilansar/Smart-college-complaint-management-system.git
 cd Smart-college-complaint-management-system
 ```
 
-### Step 2 — Create and activate a virtual environment
+**Windows PowerShell**
 
-```bash
-# Windows
-python -m venv .venv
-.venv\Scripts\activate
-
-# macOS / Linux
-python3 -m venv .venv
-source .venv/bin/activate
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-### Step 3 — Install dependencies
+**macOS / Linux**
 
 ```bash
-pip install -r requirements.txt
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+cp .env.example .env
+.venv/bin/python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-### Step 4 — Set up environment variables
+### 2. Configure and start
 
-Copy the template and fill in your values:
+Open `.env` in a text editor. Set `DATABASE_URL` to your own database URL and paste the generated key into `SECRET_KEY`. If you want to use the admin dashboard, also set `ADMIN_EMAIL` and your own strong `ADMIN_PASSWORD` before running the database setup. Leave `GEMINI_API_KEY` blank if you only want the complaint portal.
+
+**Windows PowerShell**
+
+```powershell
+.\.venv\Scripts\python.exe db_setup.py
+.\.venv\Scripts\python.exe main.py
+```
+
+**macOS / Linux**
 
 ```bash
-# Rename env_template.txt to .env
-# Then edit .env with your actual credentials
+.venv/bin/python db_setup.py
+.venv/bin/python main.py
 ```
 
-See the [Environment Variables](#environment-variables) section for a full explanation of each variable.
-
-### Step 5 — Initialise the database
-
-```bash
-python db_setup.py
-```
-
-This creates all required tables, indexes, and seeds the admin account. It is safe to re-run at any time.
-
-### Step 6 — Run the application
-
-```bash
-# Full health check + launch (recommended for first run)
-python main.py
-
-# Or launch directly
-python main.py --serve
-
-# Or with Gunicorn (production-style)
-gunicorn -w 2 -b 0.0.0.0:5001 app:app
-```
-
-The app will be available at `http://127.0.0.1:5001`.
+Open [http://127.0.0.1:5001](http://127.0.0.1:5001). The setup creates the schema and seeds an admin if you configured one; it does not ship or import anyone else's data. Keep `.env` private. The repository includes only `.env.example`.
 
 ---
 
 ## Environment Variables
 
-Create a `.env` file in the project root (use `env_template.txt` as a guide). The following variables are required:
+| Variable | Use |
+|----------|-----|
+| `DATABASE_URL` | Required. Use your own PostgreSQL URL. For a local non-TLS server, use the form `postgresql://USER:PASSWORD@127.0.0.1:5432/qqgpt?sslmode=disable`. Keep TLS enabled on hosted databases. URL-encode special characters in the password. |
+| `SECRET_KEY` | Required. Use the unique random key you generated, not a shared example. |
+| `ADMIN_EMAIL` and `ADMIN_PASSWORD` | Optional. Set both before running `db_setup.py` to create the first admin. You can supply a Werkzeug `ADMIN_PASSWORD_HASH` instead of `ADMIN_PASSWORD`. |
+| `GEMINI_API_KEY` and `GEMINI_MODEL` | Optional. Only needed if you want to configure the chatbot. |
+| `HOST` and `PORT` | Local server defaults: `127.0.0.1` and `5001`. |
+| `FLASK_ENV` and `FLASK_DEBUG` | Use `FLASK_ENV=production` and keep debug off in deployments. |
 
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `DATABASE_URL` | Full PostgreSQL connection string (use the **Transaction Pooler** URL from Supabase for IPv4 compatibility) | Yes |
-| `SECRET_KEY` | A long random string used to sign Flask sessions (min 16 characters) | Yes |
-| `ADMIN_EMAIL` | Email address for the admin account | Yes |
-| `ADMIN_PASSWORD_HASH` | Werkzeug-hashed password for the admin account | Yes |
-| `GEMINI_API_KEY` | Google Gemini API key for the AI chatbot | Yes |
-| `GEMINI_MODEL` | Gemini model name (default: `gemini-2.0-flash`) | No |
-| `FLASK_ENV` | Set to `production` on Render | No |
-| `FLASK_DEBUG` | Set to `0` in production | No |
-
-> **Important:** Never commit your `.env` file to version control. It is listed in `.gitignore` by default.
-
-To generate an `ADMIN_PASSWORD_HASH`, run this in Python:
-
-```python
-from werkzeug.security import generate_password_hash
-print(generate_password_hash("YourAdminPassword"))
-```
-
-Paste the output into `ADMIN_PASSWORD_HASH` in your `.env` file and on Render.
+For a local admin, if your chosen password contains spaces or `#`, quote the value in `.env`. Do not paste real secrets into issues or screenshots.
 
 ---
 

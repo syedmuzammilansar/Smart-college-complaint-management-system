@@ -1,0 +1,12 @@
+# Private local configuration
+.env
+.env.*
+!.env.example
+
+# Python and local development
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.log

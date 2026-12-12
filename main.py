@@ -45,10 +45,10 @@ def health_check() -> bool:
     required_env = {
         'DATABASE_URL':   bool(os.getenv('DATABASE_URL', '').strip()),
         'SECRET_KEY':     bool(os.getenv('SECRET_KEY', '').strip()),
-        'ADMIN_EMAIL':    bool(os.getenv('ADMIN_EMAIL', '').strip()),
-        'GEMINI_API_KEY': bool(os.getenv('GEMINI_API_KEY', '').strip()),
     }
     optional_env = {
+        'ADMIN_EMAIL': bool(os.getenv('ADMIN_EMAIL', '').strip()),
+        'GEMINI_API_KEY': bool(os.getenv('GEMINI_API_KEY', '').strip()),
         'GEMINI_MODEL': bool(os.getenv('GEMINI_MODEL', '').strip()),
         'FLASK_ENV':    bool(os.getenv('FLASK_ENV', '').strip()),
     }
@@ -101,7 +101,7 @@ def health_check() -> bool:
         print(_banner('  ✗  DATABASE_URL missing — cannot test DB'))
         checks['DATABASE'] = False
 
-    # ── 3. Gemini API key validity (lightweight) ──────────────────────────────
+    # ── 3. Optional Gemini configuration (no API request) ───────────────────
     print('├' + '─' * 50 + '┤')
     api_key = os.getenv('GEMINI_API_KEY', '').strip()
     if not api_key:
@@ -111,7 +111,7 @@ def health_check() -> bool:
         print(_banner('  ✗  GEMINI_API_KEY looks too short'))
         checks['GEMINI'] = False
     else:
-        print(_banner(f'  ✓  GEMINI_API_KEY present  ({api_key[:8]}...)'))
+        print(_banner(f'  ✓  GEMINI_API_KEY is set'))
         model = os.getenv('GEMINI_MODEL', 'gemini-2.0-flash')
         print(_banner(f'     Model: {model}'))
         checks['GEMINI'] = True
@@ -139,7 +139,7 @@ def health_check() -> bool:
         return True
     else:
         print(f'║   RESULT:  ✗  {len(fatal_failures)} check(s) failed: {", ".join(fatal_failures)[:28]}')
-        print('║   Run  python "db_setup 2.py" to initialise DB   ║')
+        print('║   Run  python db_setup.py to initialise DB   ║')
         print('╚' + '═' * 50 + '╝')
         return False
 
@@ -150,7 +150,7 @@ def launch_flask():
     print('[INFO] Starting Flask development server...')
     debug = os.getenv('FLASK_DEBUG', '0') == '1'
     port  = int(os.getenv('PORT', '5001'))
-    host  = '0.0.0.0'
+    host  = os.getenv('HOST', '127.0.0.1')
     print(f'[INFO] Listening on http://{host}:{port}  (debug={debug})')
     print('[INFO] Press Ctrl+C to stop.')
     print()
